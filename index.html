@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <meta name="description" content="RepairDesk organiza órdenes, diagnósticos, presupuestos e inventario para talleres de reparación.">
+    <title>RepairDesk — Gestión de reparaciones</title>
+    <script>
+        (function () {
+            var theme = "light";
+            try {
+                var savedTheme = localStorage.getItem("repairdesk-theme");
+                theme = savedTheme || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+            } catch (error) {
+                theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+            }
+            document.documentElement.setAttribute("data-theme", theme);
+        })();
+    </script>
+    <style>
+        :root {
+            color-scheme: light;
+            --page: #f4f7fb;
+            --surface: #ffffff;
+            --ink: #172033;
+            --muted: #64748b;
+            --line: #e2e8f0;
+            --brand: #2563eb;
+            --brand-dark: #1d4ed8;
+            --navy: #111827;
+            --soft-blue: #eff6ff;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+
+        :root[data-theme="dark"] {
+            color-scheme: dark;
+            --page: #0b1220;
+            --surface: #111c2f;
+            --ink: #e5edf8;
+            --muted: #a4b1c4;
+            --line: #26344a;
+            --soft-blue: #12284a;
+        }
+
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body { margin: 0; background: var(--page); color: var(--ink); line-height: 1.6; }
+        a { color: inherit; text-decoration: none; }
+        .wrap { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+        .topbar { background: var(--navy); color: #fff; }
+        .nav { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+        .brand { display: inline-flex; align-items: center; gap: 11px; font-size: 1.15rem; font-weight: 750; letter-spacing: -.03em; }
+        .brand-mark { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 12px; background: var(--brand); font-size: 1.1rem; }
+        .nav-links { display: flex; align-items: center; gap: 24px; color: #cbd5e1; font-size: .92rem; }
+        .nav-links a:hover { color: #fff; }
+        .button { display: inline-flex; min-height: 46px; align-items: center; justify-content: center; gap: 9px; padding: 0 19px; border: 1px solid transparent; border-radius: 10px; font-weight: 700; transition: transform .18s ease, background .18s ease; }
+        .button:hover { transform: translateY(-2px); }
+        .button-primary { background: var(--brand); color: #fff; box-shadow: 0 8px 18px #2563eb33; }
+        .button-primary:hover { background: var(--brand-dark); }
+        .button-light { border-color: #ffffff45; color: #fff; }
+        .theme-toggle { min-height: 38px; padding: 0 12px; background: transparent; color: #fff; cursor: pointer; font: inherit; font-size: .85rem; }
+        .hero { overflow: hidden; position: relative; padding: 82px 0 88px; background: radial-gradient(ellipse at 83% 30%, #2563eb30, transparent 34%), var(--navy); color: #fff; }
+        .hero-grid { display: grid; grid-template-columns: 1.08fr .92fr; align-items: center; gap: 64px; }
+        .eyebrow { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 18px; color: #93c5fd; font-size: .78rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+        .eyebrow:before { width: 22px; height: 2px; background: #60a5fa; content: ""; }
+        h1 { max-width: 650px; margin: 0; font-size: clamp(2.6rem, 5vw, 4.4rem); line-height: 1.08; letter-spacing: -.055em; }
+        .hero-copy { max-width: 590px; margin: 22px 0 28px; color: #cbd5e1; font-size: 1.1rem; }
+        .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+        .hero-note { margin-top: 18px; color: #94a3b8; font-size: .84rem; }
+        .preview { padding: 20px; border: 1px solid #ffffff20; border-radius: 20px; background: #ffffff0b; box-shadow: 0 28px 80px #00000035; transform: rotate(1deg); }
+        .preview-top { display: flex; align-items: center; justify-content: space-between; padding-bottom: 17px; color: #cbd5e1; font-size: .84rem; }
+        .dots { display: flex; gap: 5px; }
+        .dots i { width: 7px; height: 7px; border-radius: 50%; background: #64748b; }
+        .preview-card { padding: 17px; border: 1px solid #ffffff12; border-radius: 13px; background: #1e293b; }
+        .preview-label { color: #94a3b8; font-size: .75rem; }
+        .preview-number { margin-top: 3px; font-size: 1.35rem; font-weight: 750; }
+        .status { display: inline-block; margin-top: 10px; padding: 4px 9px; border-radius: 99px; background: #064e3b; color: #a7f3d0; font-size: .74rem; font-weight: 700; }
+        .preview-row { display: flex; justify-content: space-between; gap: 12px; margin-top: 13px; padding-top: 13px; border-top: 1px solid #ffffff14; color: #cbd5e1; font-size: .82rem; }
+        .preview-row span:last-child { color: #94a3b8; }
+        .section { padding: 76px 0; }
+        .section-heading { max-width: 640px; margin: 0 auto 38px; text-align: center; }
+        .section-heading .eyebrow { color: var(--brand); }
+        .section-heading .eyebrow:before { background: var(--brand); }
+        h2 { margin: 0; font-size: clamp(1.9rem, 3.2vw, 2.7rem); line-height: 1.18; letter-spacing: -.04em; }
+        .section-heading p { margin: 14px 0 0; color: var(--muted); }
+        .features { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+        .feature { min-height: 205px; padding: 24px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); }
+        .feature-icon { display: grid; width: 44px; height: 44px; place-items: center; margin-bottom: 17px; border-radius: 12px; background: var(--soft-blue); font-size: 1.25rem; }
+        .feature h3 { margin: 0 0 8px; font-size: 1.04rem; }
+        .feature p { margin: 0; color: var(--muted); font-size: .91rem; }
+        .workflow { background: var(--surface); }
+        .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; counter-reset: step; }
+        .step { position: relative; padding: 0 10px 0 0; }
+        .step:before { counter-increment: step; content: "0" counter(step); display: block; margin-bottom: 14px; color: var(--brand); font-size: .82rem; font-weight: 800; letter-spacing: .1em; }
+        .step h3 { margin: 0 0 7px; font-size: 1rem; }
+        .step p { margin: 0; color: var(--muted); font-size: .9rem; }
+        .cta { padding: 58px 25px; border-radius: 20px; background: var(--navy); color: #fff; text-align: center; }
+        .cta p { max-width: 570px; margin: 14px auto 23px; color: #cbd5e1; }
+        .footer { padding: 28px 0; color: var(--muted); font-size: .85rem; }
+        .footer-inner { display: flex; justify-content: space-between; gap: 18px; }
+        .footer a { color: var(--brand); font-weight: 650; }
+        @media (max-width: 850px) {
+            .hero-grid { grid-template-columns: 1fr; gap: 40px; }
+            .preview { max-width: 520px; }
+            .features { grid-template-columns: repeat(2, 1fr); }
+            .steps { grid-template-columns: repeat(2, 1fr); row-gap: 28px; }
+        }
+        @media (max-width: 560px) {
+            .wrap { width: min(100% - 28px, 1120px); }
+            .nav { min-height: 66px; }
+            .nav-links a:not(.button) { display: none; }
+            .nav-links { gap: 12px; }
+            .nav-links .button { min-height: 40px; padding: 0 12px; font-size: .85rem; }
+            .hero { padding: 60px 0 66px; }
+            .features, .steps { grid-template-columns: 1fr; }
+            .section { padding: 58px 0; }
+            .footer-inner { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <nav class="wrap nav" aria-label="Navegación principal">
+            <a class="brand" href="#" aria-label="RepairDesk, inicio"><span class="brand-mark" aria-hidden="true">🔧</span> RepairDesk</a>
+            <div class="nav-links">
+                <a href="#funciones">Funciones</a>
+                <a href="#flujo">Cómo funciona</a>
+                <button class="button button-light theme-toggle" type="button" id="themeToggle" aria-pressed="false">🌙 Modo oscuro</button>
+                <a class="button button-light" href="README.md">Ver instalación</a>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section class="hero">
+            <div class="wrap hero-grid">
+                <div>
+                    <div class="eyebrow">Gestión clara para tu taller</div>
+                    <h1>Reparaciones bajo control. Clientes informados.</h1>
+                    <p class="hero-copy">Organiza órdenes, registra el estado de cada equipo, prepara presupuestos y acompaña el avance de cada reparación desde un solo lugar.</p>
+                    <div class="hero-actions">
+                        <a class="button button-primary" href="#funciones">Conocer el sistema <span aria-hidden="true">→</span></a>
+                        <a class="button button-light" href="README.md">Cómo ejecutarlo</a>
+                    </div>
+                    <p class="hero-note">Proyecto Flask · Interfaz en español · Gestión multiempresa</p>
+                </div>
+                <div class="preview" aria-label="Vista ilustrativa de una orden">
+                    <div class="preview-top"><span>Vista de una orden</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+                    <div class="preview-card">
+                        <div class="preview-label">ORDEN DE SERVICIO</div>
+                        <div class="preview-number">OS-00042</div>
+                        <span class="status">En reparación</span>
+                        <div class="preview-row"><span>Cliente</span><span>María G.</span></div>
+                        <div class="preview-row"><span>Equipo</span><span>Samsung Galaxy</span></div>
+                        <div class="preview-row"><span>Próximo paso</span><span>Diagnóstico técnico</span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="funciones">
+            <div class="wrap">
+                <div class="section-heading">
+                    <div class="eyebrow">Todo conectado</div>
+                    <h2>Menos tareas sueltas, más claridad en cada reparación</h2>
+                    <p>La información importante acompaña a la orden desde la recepción hasta la entrega.</p>
+                </div>
+                <div class="features">
+                    <article class="feature"><div class="feature-icon" aria-hidden="true">📋</div><h3>Órdenes completas</h3><p>Documenta cliente, equipo, daños, accesorios y estado físico de ingreso.</p></article>
+                    <article class="feature"><div class="feature-icon" aria-hidden="true">🔍</div><h3>Diagnóstico y presupuesto</h3><p>Registra hallazgos, repuestos y mano de obra antes de iniciar la reparación.</p></article>
+                    <article class="feature"><div class="feature-icon" aria-hidden="true">📦</div><h3>Inventario conectado</h3><p>Controla disponibilidad, reservas y movimientos de repuestos del taller.</p></article>
+                    <article class="feature"><div class="feature-icon" aria-hidden="true">📱</div><h3>Seguimiento del cliente</h3><p>Comparte el estado de la reparación mediante un código de seguimiento.</p></article>
+                </div>
+            </div>
+        </section>
+
+        <section class="section workflow" id="flujo">
+            <div class="wrap">
+                <div class="section-heading">
+                    <div class="eyebrow">Un flujo sencillo</div>
+                    <h2>De la recepción a la entrega</h2>
+                    <p>Cada etapa mantiene el contexto y el historial de la orden.</p>
+                </div>
+                <div class="steps">
+                    <article class="step"><h3>Recibe el equipo</h3><p>Registra los datos del cliente, accesorios y condiciones visibles del dispositivo.</p></article>
+                    <article class="step"><h3>Evalúa y presupuesta</h3><p>Documenta el diagnóstico y solicita autorización para el trabajo.</p></article>
+                    <article class="step"><h3>Repara y actualiza</h3><p>Asigna un técnico, controla repuestos y registra los cambios de estado.</p></article>
+                    <article class="step"><h3>Entrega con respaldo</h3><p>Consulta el historial y genera un comprobante imprimible de recepción.</p></article>
+                </div>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="wrap">
+                <div class="cta">
+                    <div class="eyebrow">Prueba el proyecto</div>
+                    <h2>Explora el código y ejecuta la aplicación</h2>
+                    <p>Esta portada es una muestra estática para GitHub Pages. Para iniciar sesión y probar las funciones, instala y ejecuta el servidor Flask.</p>
+                    <a class="button button-primary" href="README.md">Ver guía de instalación <span aria-hidden="true">→</span></a>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="wrap footer-inner">
+            <span>RepairDesk · Sistema de gestión de reparaciones</span>
+            <a href="README.md">Instrucciones y usuarios de demostración</a>
+        </div>
+    </footer>
+    <script>
+        (function () {
+            var toggle = document.getElementById("themeToggle");
+            function applyTheme(theme) {
+                document.documentElement.setAttribute("data-theme", theme);
+                toggle.setAttribute("aria-pressed", String(theme === "dark"));
+                toggle.textContent = theme === "dark" ? "☀️ Modo claro" : "🌙 Modo oscuro";
+            }
+
+            applyTheme(document.documentElement.getAttribute("data-theme") || "light");
+            toggle.addEventListener("click", function () {
+                var theme = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+                applyTheme(theme);
+                try {
+                    localStorage.setItem("repairdesk-theme", theme);
+                } catch (error) {
+                    return;
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
